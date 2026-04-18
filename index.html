@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Myra's Mind — (Cognitive) Interaction Design Operating System</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --p: #6B2FEB; --s: #FF4D6A; --a: #FFBE0A; --t: #0D9488; --b: #2563EB;
+  --bg: #0B0B0F; --bg2: #F6F5F0; --tx: #FFFFFF; --tx2: #0B0B0F;
+  --gr: #7A7A8A; --lgr: #A5A5B5;
+  --ease: cubic-bezier(.4,0,.2,1);
+}
+.theme-earthy { --p:#A0522D; --s:#D4654A; --a:#C4956A; --t:#6B8E6B; --b:#8B7355; }
+.theme-ocean { --p:#1A5276; --s:#2E86C1; --a:#48C9B0; --t:#117A65; --b:#154360; }
+.theme-electric { --p:#6B2FEB; --s:#FF4D6A; --a:#FFBE0A; --t:#0D9488; --b:#2563EB; }
+.theme-mono { --p:#2D2D2D; --s:#555555; --a:#888888; --t:#444444; --b:#333333; }
+.theme-sunset { --p:#E74C3C; --s:#F39C12; --a:#E67E22; --t:#D35400; --b:#C0392B; }
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--tx);overflow:hidden;-webkit-font-smoothing:antialiased;}
+body.scrollable{overflow-y:auto;overflow-x:hidden;}
+
+/* ===== PARTICLES ===== */
+.particles{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;}
+.particle{position:absolute;border-radius:50%;opacity:0;animation:float 12s infinite;}
+@keyframes float{
+  0%{opacity:0;transform:translateY(100vh) scale(0);}
+  10%{opacity:.15;}
+  90%{opacity:.15;}
+  100%{opacity:0;transform:translateY(-10vh) scale(1);}
+}
+
+/* ===== GATE ===== */
+#gate{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:1000;background:var(--bg);transition:opacity .8s var(--ease);}
+#gate.hidden{opacity:0;pointer-events:none;}
+.gate-screen{position:absolute;top:0;left:0;width:100%;height:100%;display:none;flex-direction:column;justify-content:center;align-items:center;padding:40px 60px;animation:gfade .5s ease;}
+.gate-screen.active{display:flex;}
+@keyframes gfade{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+/* Welcome screen */
+.welcome-bubble{max-width:520px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:36px 40px;position:relative;text-align:left;}
+.welcome-bubble::after{content:'';position:absolute;bottom:-10px;left:40px;width:20px;height:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-top:none;border-left:none;transform:rotate(45deg);}
+.welcome-name{font-weight:700;font-size:14px;color:var(--a);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.welcome-name .brain{font-size:18px;}
+.welcome-text{font-size:16px;line-height:1.7;color:var(--lgr);}
+.welcome-text em{color:var(--tx);font-style:normal;font-weight:600;}
+.welcome-btns{display:flex;gap:14px;margin-top:30px;justify-content:center;}
+.btn-primary{font-family:'Outfit';font-weight:600;font-size:14px;padding:13px 36px;border:2px solid var(--a);background:var(--a);color:var(--bg);border-radius:50px;cursor:pointer;transition:all .3s;letter-spacing:.5px;}
+.btn-primary:hover{background:transparent;color:var(--a);}
+.btn-ghost{font-family:'Outfit';font-weight:500;font-size:13px;padding:13px 28px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--gr);border-radius:50px;cursor:pointer;transition:all .3s;}
+.btn-ghost:hover{border-color:rgba(255,255,255,.3);color:var(--tx);}
+
+/* Gate labels */
+.gate-label{font-size:11px;text-transform:uppercase;letter-spacing:4px;color:var(--gr);margin-bottom:8px;}
+.gate-explain{font-size:13px;color:var(--lgr);margin-bottom:32px;text-align:center;max-width:480px;line-height:1.5;}
+.gate-q{font-family:'Outfit';font-size:clamp(26px,3.5vw,42px);font-weight:700;text-align:center;margin-bottom:8px;line-height:1.15;}
+.gate-q .hl{color:var(--a);}
+
+/* Palette options */
+.pal-opts{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;}
+.pal-card{width:140px;padding:18px 14px;border-radius:14px;border:2px solid rgba(255,255,255,.08);cursor:pointer;transition:all .3s;text-align:center;background:rgba(255,255,255,.02);}
+.pal-card:hover{border-color:rgba(255,255,255,.25);transform:translateY(-3px);}
+.pal-card.sel{border-color:var(--a);background:rgba(255,255,255,.05);}
+.pal-dots{display:flex;justify-content:center;gap:5px;margin-bottom:10px;}
+.pal-dots span{width:16px;height:16px;border-radius:50%;}
+.pal-name{font-weight:600;font-size:12px;}
+
+/* Value options */
+.val-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:500px;}
+.val-card{padding:16px;border-radius:12px;border:2px solid rgba(255,255,255,.08);cursor:pointer;transition:all .3s;text-align:center;background:rgba(255,255,255,.02);display:flex;flex-direction:column;align-items:center;gap:8px;}
+.val-card:hover{border-color:rgba(255,255,255,.25);transform:scale(1.03);}
+.val-card.sel{border-color:var(--a);background:rgba(255,255,255,.05);}
+.val-icon{font-size:24px;}
+.val-label{font-weight:600;font-size:12px;}
+
+/* Door */
+.door-wrap{position:relative;width:260px;height:360px;perspective:900px;cursor:grab;margin-top:10px;}
+.door-wrap:active{cursor:grabbing;}
+.door-frame{width:100%;height:100%;border:2px solid rgba(255,255,255,.12);border-radius:6px 6px 0 0;overflow:hidden;position:relative;}
+.door-panel{position:absolute;top:0;right:0;width:100%;height:100%;background:linear-gradient(160deg,rgba(107,47,235,.2),rgba(255,77,106,.15),rgba(255,190,10,.1));border-left:2px solid rgba(255,255,255,.08);transform-origin:right center;display:flex;align-items:center;justify-content:center;animation:doorSwing 3s ease-in-out infinite;}
+@keyframes doorSwing{0%,100%{transform:rotateY(0deg);}50%{transform:rotateY(5deg);}}
+.door-panel.dragging{animation:none;}
+.door-handle{width:6px;height:36px;background:var(--a);border-radius:3px;position:absolute;left:16px;}
+.door-hint{font-size:12px;color:var(--lgr);margin-top:10px;text-align:center;}
+.door-prog{width:180px;height:3px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:10px;overflow:hidden;}
+.door-prog-bar{height:100%;background:var(--a);width:0%;transition:width .1s;}
+
+/* Gate continue */
+.gate-btn{font-family:'Outfit';font-weight:600;font-size:13px;padding:12px 36px;border:2px solid var(--a);background:transparent;color:var(--a);border-radius:50px;cursor:pointer;transition:all .3s;margin-top:24px;letter-spacing:.5px;opacity:0;pointer-events:none;}
+.gate-btn.vis{opacity:1;pointer-events:all;}
+.gate-btn:hover{background:var(--a);color:var(--bg);}
+
+/* Steps */
+.gate-steps{position:absolute;bottom:30px;display:flex;gap:6px;}
+.g-step{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.12);transition:all .3s;}
+.g-step.on{background:var(--a);width:20px;border-radius:4px;}
+.g-step.done{background:var(--a);}
+
+/* ===== ZOOM TRANSITION ===== */
+.zoom-in{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:999;background:var(--bg);display:flex;align-items:center;justify-content:center;animation:zoomThrough 1.2s var(--ease) forwards;pointer-events:none;}
+@keyframes zoomThrough{
+  0%{opacity:1;transform:scale(1);}
+  60%{opacity:1;transform:scale(3);}
+  100%{opacity:0;transform:scale(5);}
+}
+.zoom-text{font-family:'Outfit';font-weight:800;font-size:clamp(28px,4vw,48px);color:var(--a);text-align:center;}
+
+/* ===== NAV ===== */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 40px;display:flex;justify-content:space-between;align-items:center;backdrop-filter:blur(20px);background:rgba(11,11,15,.75);border-bottom:1px solid rgba(255,255,255,.04);transform:translateY(-100%);transition:transform .4s var(--ease);}
+nav.vis{transform:translateY(0);}
+.nav-logo{font-weight:800;font-size:15px;}.nav-logo .hl{color:var(--a);}
+.nav-links{display:flex;gap:24px;list-style:none;}
+.nav-links a{font-size:12px;color:var(--gr);text-decoration:none;transition:color .3s;letter-spacing:.3px;font-weight:500;}
+.nav-links a:hover{color:var(--tx);}
+
+/* ===== SECTIONS ===== */
+section{min-height:100vh;padding:100px 80px;position:relative;z-index:1;}
+@media(max-width:768px){section{padding:60px 20px;}}
+.slbl{font-size:10px;text-transform:uppercase;letter-spacing:4px;color:var(--gr);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.slbl .d{width:6px;height:6px;border-radius:50%;}
+.stitle{font-weight:800;font-size:clamp(32px,4.5vw,56px);line-height:1.06;margin-bottom:24px;}
+.sbody{font-size:16px;line-height:1.7;color:var(--lgr);max-width:600px;}
+.sbody p{margin-bottom:14px;}
+.hl-a{color:var(--a);}.hl-p{color:var(--p);}.hl-s{color:var(--s);}.hl-t{color:var(--t);}.hl-b{color:var(--b);}
+
+/* Cards */
+.card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:28px;transition:all .4s;}
+.card:hover{border-color:rgba(255,255,255,.12);}
+.card-corner:hover{transform:perspective(600px) rotateX(1deg) rotateY(-1deg);box-shadow:0 8px 30px rgba(0,0,0,.2);}
+.card h3{font-weight:700;font-size:15px;margin-bottom:8px;}
+.card p{font-size:13px;color:var(--lgr);line-height:1.6;}
+
+/* Value badge */
+.vbadge{display:none;font-size:10px;padding:3px 10px;border-radius:16px;font-weight:600;letter-spacing:.3px;width:fit-content;margin-bottom:10px;align-items:center;gap:4px;}
+.vbadge.show{display:inline-flex;}
+
+/* Grids */
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px;}
+@media(max-width:768px){.g2,.g3{grid-template-columns:1fr;}}
+
+/* Manifesto */
+.mani-item{padding:22px 0;border-bottom:1px solid rgba(255,255,255,.05);display:grid;grid-template-columns:130px 1fr;gap:20px;align-items:start;}
+.mani-label{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--a);padding-top:3px;}
+.mani-text{font-size:15px;line-height:1.65;color:var(--lgr);}
+.section-light{background:var(--bg2);color:var(--tx2);}
+.section-light .mani-item{border-color:rgba(0,0,0,.06);}
+.section-light .mani-text{color:#5A5A6A;}
+.section-light .slbl{color:#888;}
+.section-light .stitle{color:var(--tx2);}
+.section-light .sbody{color:#5A5A6A;}
+.section-light .card{background:#fff;border-color:rgba(0,0,0,.06);}
+.section-light .card p{color:#5A5A6A;}
+.section-light .card h3{color:var(--tx2);}
+
+/* Principles - Card flip */
+.principles-board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px;}
+@media(max-width:900px){.principles-board{grid-template-columns:repeat(2,1fr);}}
+.flip-card{perspective:800px;cursor:pointer;height:320px;}
+.flip-card.span2{grid-column:span 2;}
+@media(max-width:900px){.flip-card.span2{grid-column:span 1;}}
+.flip-inner{width:100%;height:100%;transition:transform .6s var(--ease);transform-style:preserve-3d;position:relative;}
+.flip-card.flipped .flip-inner{transform:rotateY(180deg);}
+.flip-front,.flip-back{position:absolute;width:100%;height:100%;backface-visibility:hidden;border-radius:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px;}
+.flip-front{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);}
+.flip-front .card-label{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--gr);margin-top:12px;}
+.flip-front .card-icon{font-size:40px;opacity:.4;}
+.flip-front .tap-hint{font-size:10px;color:var(--gr);position:absolute;bottom:16px;letter-spacing:1px;text-transform:uppercase;}
+.flip-back{background:var(--bg);border:1px solid rgba(255,255,255,.1);transform:rotateY(180deg);align-items:flex-start;justify-content:flex-start;overflow-y:auto;}
+.flip-back .p-dot{width:12px;height:12px;border-radius:50%;margin-bottom:12px;}
+.flip-back h3{font-weight:700;font-size:17px;margin-bottom:10px;}
+.flip-back p{font-size:13px;color:var(--lgr);line-height:1.6;margin-bottom:10px;}
+.flip-back .mic{font-family:'Playfair Display',serif;font-style:italic;font-weight:700;font-size:15px;}
+
+/* Quote block */
+.qblock{border-left:3px solid var(--a);padding:18px 28px;margin:28px 0;}
+.qblock p{font-family:'Playfair Display',serif;font-style:italic;font-size:18px;line-height:1.5;}
+.qblock cite{font-family:'Outfit';font-style:normal;font-size:12px;color:var(--gr);margin-top:10px;display:block;}
+.section-light .qblock p{color:var(--tx2);}
+
+/* Floating quotes (leadership) */
+.quote-bubbles{position:relative;min-height:200px;margin-top:30px;}
+.q-bubble{position:absolute;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:16px 20px;max-width:320px;cursor:pointer;transition:all .4s;font-size:13px;line-height:1.5;color:var(--lgr);}
+.q-bubble:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);transform:scale(1.03);}
+.q-bubble .q-src{font-size:10px;color:var(--gr);margin-top:8px;font-weight:600;}
+.section-light .q-bubble{background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.06);color:#5A5A6A;}
+.section-light .q-bubble:hover{background:rgba(0,0,0,.06);}
+
+/* Process */
+.proc-step{display:flex;gap:20px;align-items:flex-start;padding:24px 0;border-bottom:1px solid rgba(255,255,255,.05);}
+.proc-num{font-weight:800;font-size:32px;color:var(--p);min-width:44px;opacity:.5;}
+.proc-content h3{font-weight:700;font-size:16px;margin-bottom:6px;}
+.proc-content p{font-size:14px;color:var(--lgr);line-height:1.6;}
+
+/* Industries */
+.ind-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px;}
+@media(max-width:768px){.ind-cards{grid-template-columns:1fr;}}
+.ind-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:28px;text-align:center;transition:all .5s;position:relative;overflow:hidden;}
+.ind-card:hover{border-color:rgba(255,255,255,.15);transform:translateY(-3px);}
+.ind-card .ind-emoji{font-size:36px;margin-bottom:14px;display:block;}
+.ind-card h3{font-weight:700;font-size:16px;margin-bottom:8px;}
+.ind-card p{font-size:13px;color:var(--lgr);line-height:1.5;}
+.ind-card .ind-pulse{position:absolute;top:50%;left:50%;width:100px;height:100px;border-radius:50%;transform:translate(-50%,-50%);opacity:0;transition:opacity .5s;}
+.ind-card:hover .ind-pulse{opacity:.08;}
+
+/* Culture - stack interaction */
+.culture-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:24px;}
+.cult-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:24px;transition:all .4s;cursor:default;}
+.cult-card:hover{transform:perspective(600px) rotateX(1deg) rotateY(-1deg);border-color:rgba(255,255,255,.12);box-shadow:0 6px 24px rgba(0,0,0,.15);}
+.cult-card h3{font-weight:700;font-size:15px;margin-bottom:8px;}
+.cult-card p{font-size:13px;color:var(--lgr);line-height:1.6;}
+
+/* Contribution */
+.contrib::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--p),var(--s),var(--a),var(--t),transparent);}
+
+/* Full circle ending */
+.full-circle{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:80px 40px;position:relative;z-index:1;}
+.fc-q{font-weight:700;font-size:clamp(24px,3vw,36px);margin-bottom:20px;line-height:1.2;}
+.fc-reflect{font-size:15px;color:var(--lgr);max-width:500px;margin-bottom:30px;line-height:1.6;}
+.fc-spectrum{display:flex;gap:6px;margin-bottom:20px;}
+.fc-spectrum span{width:10px;height:10px;border-radius:50%;}
+.fc-sig{font-family:'Playfair Display',serif;font-style:italic;font-size:16px;color:var(--a);}
+
+/* Footer */
+footer{padding:40px 80px;border-top:1px solid rgba(255,255,255,.04);display:flex;justify-content:space-between;align-items:center;z-index:1;position:relative;}
+footer p{font-size:12px;color:var(--gr);}
+.f-dots{display:flex;gap:4px;}
+.f-dots span{width:6px;height:6px;border-radius:50%;}
+
+/* Scroll reveal */
+.rv{opacity:0;transform:translateY(24px);transition:all .7s var(--ease);}
+.rv.vis{opacity:1;transform:translateY(0);}
+.rv1{transition-delay:.1s;}.rv2{transition-delay:.2s;}.rv3{transition-delay:.3s;}.rv4{transition-delay:.4s;}
+
+/* Typewriter */
+.typewriter{overflow:hidden;border-right:2px solid var(--a);white-space:normal;animation:blink .8s step-end infinite;}
+@keyframes blink{50%{border-color:transparent;}}
+
+/* Word animations */
+.word-click{display:inline;cursor:pointer;transition:all .2s;}
+.word-click:hover{color:var(--a);}
+.word-click:active{transform:scale(.95);display:inline-block;}
+.word-return{display:inline-block;transition:all .6s var(--ease);}
+.word-trust{text-decoration:underline;text-decoration-color:var(--a);text-underline-offset:4px;}
+
+/* Avatar */
+.avatar-wrap{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--s),var(--a));padding:3px;margin-bottom:20px;}
+.avatar-inner{width:100%;height:100%;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:48px;}
+
+/* Responsive */
+@media(max-width:768px){
+  .pal-opts{flex-direction:column;align-items:center;}
+  .val-opts{grid-template-columns:repeat(2,1fr);}
+  .principles-board{grid-template-columns:1fr;}
+  .flip-card.span2{grid-column:span 1;}
+  .culture-cards{grid-template-columns:1fr;}
+  .mani-item{grid-template-columns:1fr;gap:6px;}
+  nav{padding:12px 20px;}
+  .nav-links{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- Particles -->
+<div class="particles" id="particles"></div>
+
+<!-- ===== GATE ===== -->
+<div id="gate">
+
+  <!-- Welcome -->
+  <div class="gate-screen active" id="gate-0">
+    <div class="welcome-bubble">
+      <div class="welcome-name"><span class="brain">🧠</span> Myra</div>
+      <div class="welcome-text">
+        You were probably expecting a landing page.<br><br>
+        Sorry about that...<br><br>
+        I just have <em>a few quick steps</em> for you to complete to best make your experience here <em>memorable</em>.<br><br>
+        <span style="color:var(--gr);font-size:13px;">Thoughtfully, Myra</span>
+      </div>
+    </div>
+    <div class="welcome-btns">
+      <button class="btn-primary" onclick="gateNext(1)">Let's go</button>
+      <button class="btn-ghost" onclick="skipGate()">Skip to site →</button>
+    </div>
+  </div>
+
+  <!-- Step 1: Palette -->
+  <div class="gate-screen" id="gate-1">
+    <div class="gate-label">Step 1 of 3</div>
+    <h2 class="gate-q">How do you <span class="hl">see?</span></h2>
+    <p class="gate-explain">Let's shape this experience according to what pleases your eyes the most.</p>
+    <div class="pal-opts">
+      <div class="pal-card" data-theme="earthy" onclick="selPal(this)">
+        <div class="pal-dots"><span style="background:#A0522D"></span><span style="background:#D4654A"></span><span style="background:#C4956A"></span><span style="background:#6B8E6B"></span></div>
+        <div class="pal-name">Earthy</div>
+      </div>
+      <div class="pal-card" data-theme="ocean" onclick="selPal(this)">
+        <div class="pal-dots"><span style="background:#1A5276"></span><span style="background:#2E86C1"></span><span style="background:#48C9B0"></span><span style="background:#117A65"></span></div>
+        <div class="pal-name">Ocean</div>
+      </div>
+      <div class="pal-card" data-theme="electric" onclick="selPal(this)">
+        <div class="pal-dots"><span style="background:#6B2FEB"></span><span style="background:#FF4D6A"></span><span style="background:#FFBE0A"></span><span style="background:#0D9488"></span></div>
+        <div class="pal-name">Electric</div>
+      </div>
+      <div class="pal-card" data-theme="mono" onclick="selPal(this)">
+        <div class="pal-dots"><span style="background:#2D2D2D"></span><span style="background:#555"></span><span style="background:#888"></span><span style="background:#444"></span></div>
+        <div class="pal-name">Monochrome</div>
+      </div>
+      <div class="pal-card" data-theme="sunset" onclick="selPal(this)">
+        <div class="pal-dots"><span style="background:#E74C3C"></span><span style="background:#F39C12"></span><span style="background:#E67E22"></span><span style="background:#D35400"></span></div>
+        <div class="pal-name">Sunset</div>
+      </div>
+    </div>
+    <button class="gate-btn" id="btn1" onclick="gateNext(2)">Continue</button>
+    <div class="gate-steps"><div class="g-step on"></div><div class="g-step"></div><div class="g-step"></div></div>
+  </div>
+
+  <!-- Step 2: Values -->
+  <div class="gate-screen" id="gate-2">
+    <div class="gate-label">Step 2 of 3</div>
+    <h2 class="gate-q">Are there any values here that <span class="hl">resonate</span> with you?</h2>
+    <p class="gate-explain">Choose 2–3 that resonate. These will be reflected throughout the experience where our values align.</p>
+    <div class="val-opts">
+      <div class="val-card" data-value="cognitive-depth" data-color="#6B2FEB" data-icon="🧠" onclick="selVal(this)">
+        <span class="val-icon">🧠</span><span class="val-label">Cognitive Depth</span>
+      </div>
+      <div class="val-card" data-value="human-connection" data-color="#FF4D6A" data-icon="🤝" onclick="selVal(this)">
+        <span class="val-icon">🤝</span><span class="val-label">Human Connection</span>
+      </div>
+      <div class="val-card" data-value="memorability" data-color="#FFBE0A" data-icon="✨" onclick="selVal(this)">
+        <span class="val-icon">✨</span><span class="val-label">Memorability</span>
+      </div>
+      <div class="val-card" data-value="difference" data-color="#0D9488" data-icon="🌍" onclick="selVal(this)">
+        <span class="val-icon">🌍</span><span class="val-label">Designing for Difference</span>
+      </div>
+      <div class="val-card" data-value="intentional-friction" data-color="#2563EB" data-icon="⚡" onclick="selVal(this)">
+        <span class="val-icon">⚡</span><span class="val-label">Intentional Friction</span>
+      </div>
+      <div class="val-card" data-value="honest-craft" data-color="#D4654A" data-icon="🎯" onclick="selVal(this)">
+        <span class="val-icon">🎯</span><span class="val-label">Honest Craft</span>
+      </div>
+    </div>
+    <button class="gate-btn" id="btn2" onclick="gateNext(3)">Continue</button>
+    <div class="gate-steps"><div class="g-step done"></div><div class="g-step on"></div><div class="g-step"></div></div>
+  </div>
+
+  <!-- Step 3: Door -->
+  <div class="gate-screen" id="gate-3">
+    <div class="gate-label">Step 3 of 3</div>
+    <h2 class="gate-q">Welcome to <span class="hl">Myra's Mind.</span></h2>
+    <p class="gate-explain">Push the door open by clicking and dragging to the left.</p>
+    <div class="door-wrap" id="door-area">
+      <div class="door-frame">
+        <div class="door-panel" id="door-panel">
+          <div class="door-handle"></div>
+        </div>
+      </div>
+    </div>
+    <div class="door-prog"><div class="door-prog-bar" id="door-prog"></div></div>
+    <div class="gate-steps"><div class="g-step done"></div><div class="g-step done"></div><div class="g-step on"></div></div>
+  </div>
+</div>
+
+<!-- Zoom transition -->
+<div id="zoom-transition" style="display:none;" class="zoom-in">
+  <div class="zoom-text">Entering Myra's Mind...</div>
+</div>
+
+<!-- ===== MAIN SITE ===== -->
+<div id="main-site">
+
+  <nav id="nav">
+    <div class="nav-logo"><span class="hl">(</span>Cognitive<span class="hl">)</span> IxD</div>
+    <ul class="nav-links">
+      <li><a href="#hero">Identity</a></li>
+      <li><a href="#manifesto">Manifesto</a></li>
+      <li><a href="#principles">Principles</a></li>
+      <li><a href="#leadership">Leadership</a></li>
+      <li><a href="#process">Process</a></li>
+      <li><a href="#contribution">Contribution</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section id="hero" style="display:flex;flex-direction:column;justify-content:center;">
+    <div style="display:flex;align-items:flex-start;gap:40px;flex-wrap:wrap;">
+      <div class="avatar-wrap rv"><div class="avatar-inner">🧠</div></div>
+      <div>
+        <p class="rv" style="font-size:20px;color:var(--lgr);margin-bottom:8px;">Hi, I'm Myra.</p>
+        <h1 class="stitle rv rv1" style="font-size:clamp(40px,6vw,80px);"><span style="color:var(--a);">(</span>Cognitive<span style="color:var(--a);">)</span><br>Interaction<br>Designer</h1>
+      </div>
+    </div>
+    <div class="sbody rv rv2" id="hero-text" style="margin-top:24px;">
+      <p>I design for the root systems beneath human action — the thinking, processing, and meaning-making that live beneath behavior, that most designers never touch, yet influence every <span class="word-click" onclick="this.style.transform='scale(.9)';setTimeout(()=>this.style.transform='',200)">click</span>, every <span class="word-return" id="word-return">return</span>, every moment of <span class="word-trust">trust</span>.</p>
+    </div>
+    <div class="rv rv3" style="display:flex;gap:6px;margin-top:20px;">
+      <span style="width:8px;height:8px;border-radius:50%;background:var(--p);"></span>
+      <span style="width:8px;height:8px;border-radius:50%;background:var(--s);"></span>
+      <span style="width:8px;height:8px;border-radius:50%;background:var(--a);"></span>
+      <span style="width:8px;height:8px;border-radius:50%;background:var(--t);"></span>
+      <span style="width:8px;height:8px;border-radius:50%;background:var(--b);"></span>
+    </div>
+    <div style="position:absolute;bottom:30px;left:50%;transform:translateX(-50%);text-align:center;animation:bob 2s ease infinite;" class="rv rv4">
+      <p style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gr);">Scroll</p>
+      <p style="color:var(--gr);">↓</p>
+    </div>
+  </section>
+  @keyframes bob{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(6px);}}
+
+  <!-- BACKGROUND -->
+  <section id="background">
+    <div class="slbl rv"><span class="d" style="background:var(--s);"></span> Background</div>
+    <h2 class="stitle rv rv1">I didn't start in design.<br>I started in <span class="hl-s">difference.</span></h2>
+    <div class="sbody rv rv2">
+      <p>I grew up in <span class="hl-a">South Africa</span> 🇿🇦 — a place where difference isn't a concept, it's the air you breathe. Different cultures, languages, beliefs, and approaches to life all in the same room.</p>
+      <p style="color:var(--a);font-family:'Playfair Display',serif;font-style:italic;font-size:18px;">I just had to pay attention.</p>
+      <p>That curiosity led me to <span class="hl-t">Cognitive Science at Pomona College</span> 🎓, where I studied how minds process, retain, and make meaning. My thesis explored how the aesthetic complexity of UI elements affects processing fluency and memory retention — proving that it's never one element alone, but the combination that shapes how a mind responds.</p>
+      <p>Now finishing my <span class="hl-p">MDes in Interaction Design at ArtCenter</span> 🎨, I carry a conviction: when you design for the cognitive root systems beneath behavior, the positive change you're designing for follows naturally.</p>
+    </div>
+    <div class="g2 rv rv3">
+      <div class="card card-corner" style="border-left:3px solid var(--p);">
+        <div class="vbadge" data-rel="memorability difference" style="background:rgba(255,190,10,.12);color:var(--a);">✨ Memorability</div>
+        <h3>Practice Areas</h3>
+        <p>Health & Wellbeing · Education & Learning · Culture & Media</p>
+      </div>
+      <div class="card card-corner" style="border-left:3px solid var(--t);">
+        <div class="vbadge" data-rel="cognitive-depth honest-craft" style="background:rgba(107,47,235,.12);color:var(--p);">🧠 Cognitive Depth</div>
+        <h3>Research Methods</h3>
+        <p>Ethnographic dialogue · User interviews · Cognitive science studies · Usability testing · Industry landscape analysis · Collaborative co-creation</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANIFESTO -->
+  <section id="manifesto" class="section-light">
+    <div class="slbl rv"><span class="d" style="background:var(--p);"></span> What I Believe</div>
+    <h2 class="stitle rv rv1">Manifesto</h2>
+    <div class="rv rv2">
+      <div class="mani-item"><span class="mani-label">Design</span><span class="mani-text">Good design is unforgettable. It stands out not because it does something weird but because it is so informed by how minds work that the experience feels hardwired.</span></div>
+      <div class="mani-item"><span class="mani-label">Business</span><span class="mani-text">A user pressing a button generates profit. But that action has roots. Every product's business goal is realized through the cognitive goals it creates in its users.</span></div>
+      <div class="mani-item"><span class="mani-label">Leadership</span><span class="mani-text">Leadership works the same way cognition does. You don't force the output. You design the conditions that allow positive outcomes to emerge on their own.</span></div>
+      <div class="mani-item"><span class="mani-label">Culture</span><span class="mani-text">Designing for the average mind means designing for no one. Designing for difference means designing for everyone. Culture must honor cognitive plurality.</span></div>
+      <div class="mani-item"><span class="mani-label">Relationships</span><span class="mani-text">Meaningful design begins with meaningful understanding. I build with people, not for them — through direct dialogue, shared context, and the belief that the best insights come from genuine human exchange.</span></div>
+      <div class="mani-item"><span class="mani-label">Responsibility</span><span class="mani-text">We have to return to what made us fall in love with design: its memorability, its ability to connect, its capacity to introduce good friction that altered our minds and existing frameworks and kept us coming back.</span></div>
+      <div class="mani-item"><span class="mani-label">Impact</span><span class="mani-text">Design doesn't just function in the AI era. It expands what's possible and protects the humanness in all of us — the neurons that no AI can replicate.</span></div>
+      <div class="mani-item" style="border-bottom:none;"><span class="mani-label">Our Future</span><span class="mani-text">The next interface to break through won't be the most efficient one. It will be memorable. It will provide friction. And it will stay with us not because of efficiency, but because it was able to overlay itself seamlessly into how we see the world and what we connect to.</span></div>
+    </div>
+  </section>
+
+  <!-- PRINCIPLES -->
+  <section id="principles">
+    <div class="slbl rv"><span class="d" style="background:var(--a);"></span> Cognitive Design Principles</div>
+    <h2 class="stitle rv rv1">My Principle Cards</h2>
+    <p class="sbody rv rv2" style="margin-bottom:10px;">Click a card to flip it and reveal the principle inside.</p>
+    <div class="principles-board rv rv3">
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-front"><span class="card-icon">⚡</span><span class="card-label">Principle 01</span><span class="tap-hint">Tap to reveal</span></div>
+          <div class="flip-back">
+            <div class="vbadge" data-rel="intentional-friction memorability" style="background:rgba(37,99,235,.12);color:var(--b);">⚡ Intentional Friction</div>
+            <div class="p-dot" style="background:var(--a);"></div>
+            <h3>Positive Friction</h3>
+            <p>Friction isn't always bad. Introducing a moment of deliberate resistance at the right time leads to deeper understanding, deeper engagement, and an experience they will remember — not because of how frictionless it was, but because their effort to engage made it matter.</p>
+            <p class="mic" style="color:var(--a);">Slow them down and they'll take more with them when they leave.</p>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-front"><span class="card-icon">🔗</span><span class="card-label">Principle 02</span><span class="tap-hint">Tap to reveal</span></div>
+          <div class="flip-back">
+            <div class="vbadge" data-rel="human-connection honest-craft" style="background:rgba(255,77,106,.12);color:var(--s);">🤝 Human Connection</div>
+            <div class="p-dot" style="background:var(--t);"></div>
+            <h3>Commitment Through Micro-Decisions</h3>
+            <p>When people make small choices early in an experience, they feel invested in what comes next. A user who has already told a product what they care about is more likely to return.</p>
+            <p class="mic" style="color:var(--t);">Tiny decisions build big loyalty.</p>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-front"><span class="card-icon">🪞</span><span class="card-label">Principle 03</span><span class="tap-hint">Tap to reveal</span></div>
+          <div class="flip-back">
+            <div class="vbadge" data-rel="human-connection memorability" style="background:rgba(255,190,10,.12);color:var(--a);">✨ Memorability</div>
+            <div class="p-dot" style="background:var(--s);"></div>
+            <h3>Self-Referential Processing</h3>
+            <p>People pay more attention and remember more when something feels personally relevant. If an interface activates a user's sense of who they are — their values, their goals, their identity — the experience becomes something they feel connected to.</p>
+            <p class="mic" style="color:var(--s);">Make it about them and they won't just use it. They'll feel like it was made for them.</p>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-front"><span class="card-icon">🌍</span><span class="card-label">Principle 04</span><span class="tap-hint">Tap to reveal</span></div>
+          <div class="flip-back">
+            <div class="vbadge" data-rel="difference human-connection" style="background:rgba(13,148,136,.12);color:var(--t);">🌍 Designing for Difference</div>
+            <div class="p-dot" style="background:var(--p);"></div>
+            <h3>Cognitive Plurality</h3>
+            <p>There is no universal mind. People process information, build trust, and make meaning differently based on how their brain works, where they come from, and what they have lived through.</p>
+            <p class="mic" style="color:var(--p);">Designing for difference means designing for everyone.</p>
+          </div>
+        </div>
+      </div>
+      <div class="flip-card span2" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-front"><span class="card-icon">🧩</span><span class="card-label">Principle 05</span><span class="tap-hint">Tap to reveal</span></div>
+          <div class="flip-back">
+            <div class="vbadge" data-rel="cognitive-depth memorability" style="background:rgba(107,47,235,.12);color:var(--p);">🧠 Cognitive Depth</div>
+            <div class="p-dot" style="background:var(--b);"></div>
+            <h3>Schema Congruence</h3>
+            <p>People carry mental expectations about how things should look, feel, and behave. Meeting those expectations makes an interface intuitive. But deliberately breaking one expectation in a controlled, purposeful way triggers deeper processing and makes the experience unforgettable.</p>
+            <p class="mic" style="color:var(--b);">Intuitive gets you in the door. Unforgettable keeps you in the room.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEADERSHIP -->
+  <section id="leadership" class="section-light">
+    <div class="slbl rv"><span class="d" style="background:var(--t);"></span> Leadership Learnings</div>
+    <h2 class="stitle rv rv1">What I Learned About <span class="hl-t">Leading.</span></h2>
+    <div class="sbody rv rv2" style="margin-bottom:20px;">
+      <p>Through studying Emily Galloway at Spotify and their squad, chapter, tribe, and guild organizational model, I learned that design leadership has to adapt to the architecture it lives within. It's not about control — it's about creating conditions for meaningful work to emerge.</p>
+    </div>
+    <div class="g3 rv rv3">
+      <div class="card card-corner" style="border-left:3px solid var(--t);">
+        <h3>Facilitation Over Authority</h3>
+        <p>Design leaders create environments where great work becomes possible. They position themselves at the level of the humans who build.</p>
+      </div>
+      <div class="card card-corner" style="border-left:3px solid var(--a);">
+        <h3>Technology as Design Material</h3>
+        <p>AI and emerging tools operate in the background while teams shape how systems are perceived and experienced. Not control. Stewardship.</p>
+      </div>
+      <div class="card card-corner" style="border-left:3px solid var(--s);">
+        <h3>Organizational Fit</h3>
+        <p>Design leadership adapts to the architecture it lives within. Spotify's squad model showed that aligned autonomy enables coherence within distributed teams.</p>
+      </div>
+    </div>
+    <!-- Floating quotes -->
+    <div class="quote-bubbles rv rv4" style="margin-top:40px;min-height:220px;">
+      <div class="q-bubble" style="top:0;left:0;max-width:300px;">
+        "Our secret sauce for years at Spotify really is this mix of human and machine. None of this is made possible without our human expertise."
+        <div class="q-src">— Emily Galloway</div>
+      </div>
+      <div class="q-bubble" style="top:20px;right:0;max-width:280px;">
+        "The magic to me is not in the technology itself. But the technology is what enables us to do this at scale."
+        <div class="q-src">— Emily Galloway</div>
+      </div>
+      <div class="q-bubble" style="bottom:0;left:30%;max-width:320px;">
+        "When design is used as a verb, it makes businesses more profitable. It helps teams collaborate more effectively. It inspires creativity and innovation."
+        <div class="q-src">— Emily Galloway</div>
+      </div>
+    </div>
+    <div class="qblock rv" style="margin-top:30px;border-color:var(--t);">
+      <p>"Leadership, at its best, works the same way cognition does. You don't control the output. You design the conditions that allow positive outcomes to emerge on their own."</p>
+      <cite>— Myra</cite>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section id="process">
+    <div class="slbl rv"><span class="d" style="background:var(--p);"></span> End-to-End Design Process</div>
+    <h2 class="stitle rv rv1">How I <span class="hl-p">Work.</span></h2>
+    <div class="rv rv2">
+      <div class="proc-step">
+        <span class="proc-num">01</span>
+        <div class="proc-content">
+          <h3>Understand the Landscape</h3>
+          <p>I start with context — from the organization's goals to the behavioral and cognitive landscape of the people the product serves. Through user interviews, ethnographic dialogue, industry research, and cognitive analysis, I identify where the root systems beneath user action are being undersupported.</p>
+        </div>
+      </div>
+      <div class="proc-step">
+        <span class="proc-num">02</span>
+        <div class="proc-content">
+          <h3>Define the Goals</h3>
+          <p>Every product has business goals. Beneath those are cognitive goals — comprehension, trust, resonance, belief, retention. I also identify the behavioral goals and the problems to be solved. Systems thinking, critical analysis, and problem-solving drive this stage.</p>
+        </div>
+      </div>
+      <div class="proc-step">
+        <span class="proc-num">03</span>
+        <div class="proc-content">
+          <h3>Design with AI as Material</h3>
+          <p>AI is a core collaborator — streamlining ideation, accelerating prototyping, and optimizing workflows. This frees me to go deeper into the cognitive and behavioral layers, combining analytical rigor with creative exploration.</p>
+        </div>
+      </div>
+      <div class="proc-step">
+        <span class="proc-num">04</span>
+        <div class="proc-content">
+          <h3>Build and Test</h3>
+          <p>I design interfaces, systems, and adaptive experiences — then measure whether they worked by tracking both cognitive and business outcomes. Did they remember? Did they return? Did they trust? Did it solve the problem?</p>
+        </div>
+      </div>
+      <div class="proc-step" style="border-bottom:none;">
+        <span class="proc-num">05</span>
+        <div class="proc-content">
+          <h3>Iterate at Every Layer</h3>
+          <p>Iteration isn't just about the interface. I collaborate cross-functionally with product, engineering, and data to refine at the cognitive, behavioral, and organizational levels — because they're all connected.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INDUSTRIES -->
+  <section id="industries" class="section-light">
+    <div class="slbl rv"><span class="d" style="background:var(--s);"></span> Industry Practice Areas</div>
+    <h2 class="stitle rv rv1">Where I <span class="hl-s">Operate.</span></h2>
+    <p class="sbody rv rv2">These are domains where understanding how someone thinks, learns, and makes meaning is the difference between a product people tolerate and one they can't let go of. I'm drawn to these industries because they demand more than functionality — they demand cognitive resonance.</p>
+    <div class="ind-cards rv rv3">
+      <div class="ind-card">
+        <div class="ind-pulse" style="background:var(--s);"></div>
+        <span class="ind-emoji">🏥</span>
+        <h3>Health & Wellbeing</h3>
+        <p>Products where trust, comprehension, and emotional safety determine whether someone engages with their own health or walks away.</p>
+      </div>
+      <div class="ind-card">
+        <div class="ind-pulse" style="background:var(--p);"></div>
+        <span class="ind-emoji">📚</span>
+        <h3>Education & Learning</h3>
+        <p>Interfaces where the goal isn't just delivery but actual retention, comprehension, and transformation — where design directly shapes learning outcomes.</p>
+      </div>
+      <div class="ind-card">
+        <div class="ind-pulse" style="background:var(--a);"></div>
+        <span class="ind-emoji">🎭</span>
+        <h3>Culture & Media</h3>
+        <p>Experiences where memorability, emotional resonance, and personal connection define whether someone returns or forgets.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CULTURE & COLLABORATION -->
+  <section id="culture">
+    <div class="slbl rv"><span class="d" style="background:var(--a);"></span> Culture & Collaboration</div>
+    <h2 class="stitle rv rv1">How I Build <span class="hl-a">With Others.</span></h2>
+    <div class="culture-cards rv rv2">
+      <div class="cult-card">
+        <div class="vbadge" data-rel="difference human-connection" style="background:rgba(13,148,136,.12);color:var(--t);">🌍 Designing for Difference</div>
+        <h3>Cognitive Plurality in Teams</h3>
+        <p>I advocate for teams with diverse cognitive profiles — ensuring decision-making doesn't default to a single way of thinking. If our users think differently, our teams must too.</p>
+      </div>
+      <div class="cult-card">
+        <div class="vbadge" data-rel="intentional-friction memorability" style="background:rgba(37,99,235,.12);color:var(--b);">⚡ Intentional Friction</div>
+        <h3>Positive Friction in Process</h3>
+        <p>Not every process should be frictionless. I advocate for deliberate critique at the right moments — design reviews that slow down to produce better understanding and ultimately better work.</p>
+      </div>
+      <div class="cult-card">
+        <div class="vbadge" data-rel="honest-craft human-connection" style="background:rgba(212,101,74,.12);color:var(--s);">🎯 Honest Craft</div>
+        <h3>Transparent Communication</h3>
+        <p>Honesty, direct dialogue, and empathy guide every interaction. When challenges arise, I address them one-on-one with respect — never through gossip or politics.</p>
+      </div>
+      <div class="cult-card">
+        <div class="vbadge" data-rel="cognitive-depth intentional-friction" style="background:rgba(107,47,235,.12);color:var(--p);">🧠 Cognitive Depth</div>
+        <h3>Humans + Machines</h3>
+        <p>AI optimizes workflows so designers can go deeper. Together, we cover the full spectrum — from the root systems of cognition to the surface of the experience.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTRIBUTION -->
+  <section id="contribution" class="contrib" style="position:relative;">
+    <div class="slbl rv"><span class="d" style="background:var(--a);"></span> Contribution to Humanity</div>
+    <h2 class="stitle rv rv1">Why This <span class="hl-a">Matters.</span></h2>
+    <div class="sbody rv rv2">
+      <p>Design has the power to reach the deepest layers of the human mind — to shape how people understand, remember, connect with, are influenced by, and come to rely on the products in their lives. That power comes with great responsibility.</p>
+      <p>We are living through a forgettability crisis. Products enter our lives daily, optimized for efficiency but stripped of the cognitive moments that create memorability. We return to them out of habit, not connection. We've stopped asking whether a product is memorable and settled for whether it's functional.</p>
+      <p>I believe the antidote is cognitive design — returning to the building blocks of the mind to create experiences that don't just function in the AI era but protect the humanness in all of us.</p>
+    </div>
+    <div class="qblock rv rv3">
+      <p>"Success is reaching a point in design where my voice is loud enough to reach the organizations and humans that don't just want good design — but design that works at levels they didn't know they could reach."</p>
+      <cite>— Myra</cite>
+    </div>
+  </section>
+
+  <!-- FULL CIRCLE -->
+  <section class="full-circle">
+    <div class="fc-spectrum rv">
+      <span style="background:var(--p);"></span>
+      <span style="background:var(--s);"></span>
+      <span style="background:var(--a);"></span>
+      <span style="background:var(--t);"></span>
+      <span style="background:var(--b);"></span>
+    </div>
+    <h2 class="fc-q rv rv1">Before you go...</h2>
+    <p class="fc-reflect rv rv2">You chose a color palette that shaped this experience.<br>You selected values that appeared throughout.<br>You pushed a door open to get here.<br><br>Every one of those moments was <strong style="color:var(--a);">cognitive</strong>.<br>Every one was <strong style="color:var(--s);">designed</strong>.<br><br>That's what I do.</p>
+    <p class="fc-sig rv rv3">— Myra</p>
+    <div class="rv rv4" style="margin-top:40px;">
+      <p style="font-size:12px;color:var(--gr);letter-spacing:1px;">(Cognitive) Interaction Designer</p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Myra — (Cognitive) Interaction Design Operating System</p>
+    <div class="f-dots">
+      <span style="background:var(--p);"></span>
+      <span style="background:var(--s);"></span>
+      <span style="background:var(--a);"></span>
+      <span style="background:var(--t);"></span>
+      <span style="background:var(--b);"></span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// State
+let selTheme=null,selVals=[],doorProg=0,isDrag=false,dragX=0;
+
+// Particles
+function initParticles(){
+  const c=document.getElementById('particles');
+  const colors=['var(--p)','var(--s)','var(--a)','var(--t)','var(--b)'];
+  for(let i=0;i<20;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.cssText=`left:${Math.random()*100}%;width:${3+Math.random()*4}px;height:${3+Math.random()*4}px;background:${colors[i%5]};animation-delay:${Math.random()*12}s;animation-duration:${10+Math.random()*8}s;`;
+    c.appendChild(p);
+  }
+}
+initParticles();
+
+// Palette
+function selPal(el){
+  document.querySelectorAll('.pal-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  selTheme=el.dataset.theme;
+  document.getElementById('btn1').classList.add('vis');
+}
+
+// Values
+function selVal(el){
+  el.classList.toggle('sel');
+  const v=el.dataset.value;
+  if(selVals.includes(v)){selVals=selVals.filter(x=>x!==v);}
+  else{if(selVals.length<3)selVals.push(v);else{el.classList.remove('sel');return;}}
+  document.getElementById('btn2').classList.toggle('vis',selVals.length>=2);
+}
+
+// Gate nav
+function gateNext(s){
+  document.querySelectorAll('.gate-screen').forEach(x=>x.classList.remove('active'));
+  document.getElementById('gate-'+s).classList.add('active');
+  if(s===2)document.body.className='theme-'+selTheme;
+  if(s===3)initDoor();
+}
+
+function skipGate(){
+  document.body.className='theme-electric';
+  enterSite();
+}
+
+// Door
+function initDoor(){
+  const area=document.getElementById('door-area'),panel=document.getElementById('door-panel'),prog=document.getElementById('door-prog');
+  panel.classList.add('dragging');
+  
+  const startDrag=(x)=>{isDrag=true;dragX=x;area.style.cursor='grabbing';panel.style.animation='none';};
+  const moveDrag=(x)=>{
+    if(!isDrag)return;
+    const dx=dragX-x; // leftward
+    if(dx>0){
+      doorProg=Math.min(dx/200,1);
+      panel.style.transform='rotateY('+doorProg*85+'deg)';
+      prog.style.width=(doorProg*100)+'%';
+      if(doorProg>=1){isDrag=false;enterSite();}
+    }
+  };
+  const endDrag=()=>{isDrag=false;area.style.cursor='grab';};
+
+  area.addEventListener('mousedown',e=>startDrag(e.clientX));
+  document.addEventListener('mousemove',e=>moveDrag(e.clientX));
+  document.addEventListener('mouseup',endDrag);
+  area.addEventListener('touchstart',e=>startDrag(e.touches[0].clientX));
+  document.addEventListener('touchmove',e=>moveDrag(e.touches[0].clientX));
+  document.addEventListener('touchend',endDrag);
+}
+
+// Enter site
+function enterSite(){
+  const gate=document.getElementById('gate');
+  gate.classList.add('hidden');
+  // Zoom transition
+  const zoom=document.getElementById('zoom-transition');
+  zoom.style.display='flex';
+  setTimeout(()=>{
+    zoom.style.display='none';
+    gate.style.display='none';
+    document.getElementById('main-site').style.opacity='1';
+    document.getElementById('nav').classList.add('vis');
+    document.body.classList.add('scrollable');
+    showBadges();
+    initReveal();
+    initReturnWord();
+  },1200);
+}
+
+// Value badges
+function showBadges(){
+  document.querySelectorAll('.vbadge').forEach(b=>{
+    const rel=b.dataset.rel.split(' ');
+    if(rel.some(v=>selVals.includes(v)))b.classList.add('show');
+  });
+}
+
+// Scroll reveal
+function initReveal(){
+  const obs=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis');});
+  },{threshold:.1,rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.rv').forEach(el=>obs.observe(el));
+}
+
+// Return word animation
+function initReturnWord(){
+  const w=document.getElementById('word-return');
+  if(!w)return;
+  setInterval(()=>{
+    w.style.transform='translate('+(-10+Math.random()*20)+'px,'+(- 5+Math.random()*10)+'px)';
+    setTimeout(()=>{w.style.transform='translate(0,0)';},400);
+  },3000);
+}
+
+// Nav
+window.addEventListener('scroll',()=>{
+  const n=document.getElementById('nav');
+  if(window.scrollY>80)n.classList.add('vis');
+});
+</script>
+
+</body>
+</html>
